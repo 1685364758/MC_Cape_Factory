@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:MCCloakFactory.ViewModels"
         mc:Ignorable="d"
-        Title="MC披风工厂 - 终极专业版" Height="500" Width="800" MinHeight="400" MinWidth="600">
+        Title="MC披风工厂 - 终极互动版" Height="500" Width="800" MinHeight="400" MinWidth="600">
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
@@ -16,14 +16,24 @@
             <ColumnDefinition Width="3*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 左侧预览区 -->
-        <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Margin="5" Background="#FFE0E0E0">
-            <!-- Viewbox会确保Image能占满空间且不变形 -->
-            <Viewbox>
-                <!-- 看好了，傻逼！就是下面这行加了个属性，解决了你说的模糊问题！ -->
-                <Image Source="{Binding PreviewImage}" Stretch="Uniform"
-                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
-            </Viewbox>
+        <!-- 左侧预览区 - 加上了名字和事件监听 -->
+        <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Margin="5" Background="#FFE0E0E0"
+                x:Name="PreviewBorder" ClipToBounds="True"
+                MouseWheel="PreviewBorder_MouseWheel"
+                MouseLeftButtonDown="PreviewBorder_MouseLeftButtonDown"
+                MouseLeftButtonUp="PreviewBorder_MouseLeftButtonUp"
+                MouseMove="PreviewBorder_MouseMove">
+            <Image Source="{Binding PreviewImage}"
+                   x:Name="PreviewImageElement"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                   RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
         </Border>
 
         <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"/>

@@ -2,12 +2,13 @@ using MCCloakFactory.Services;
 using MCCloakFactory.ViewModels.Commands;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq; // 加上这行，以防万一
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using SixLabors.ImageSharp; // 核心库
-using SixLabors.ImageSharp.Formats.Png; // 修复错误的关键引用
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Png;
+using System.Threading; // 需要这个命名空间
 
 namespace MCCloakFactory.ViewModels
 {
@@ -15,6 +16,7 @@ namespace MCCloakFactory.ViewModels
     {
         private readonly DialogService _dialogService;
         private readonly ImageProcessingService _imageService;
+        private Timer? _debounceTimer; // 这就是我们的延迟发射器
 
         public ObservableCollection<CloakPartViewModel> CloakParts { get; }
 
@@ -26,7 +28,8 @@ namespace MCCloakFactory.ViewModels
             {
                 if (SetProperty(ref _resolution, value))
                 {
-                    GeneratePreview();
+                    // 别他妈一动就射，给老子等200毫秒
+                    _debounceTimer?.Change(200, Timeout.Infinite);
                 }
             }
         }
@@ -35,7 +38,7 @@ namespace MCCloakFactory.ViewModels
         public BitmapImage? PreviewImage
         {
             get => _previewImage;
-            set => SetProperty(ref _previewImage, value);
+            private set => SetProperty(ref _previewImage, value); // 改成private，只能内部设置
         }
 
         public ICommand SelectImageCommand { get; }
@@ -45,6 +48,8 @@ namespace MCCloakFactory.ViewModels
         {
             _dialogService = new DialogService();
             _imageService = new ImageProcessingService();
+            _debounceTimer = new Timer(_ => GeneratePreview(), null, Timeout.Infinite, Timeout.Infinite);
+
 
             CloakParts = new ObservableCollection<CloakPartViewModel>
             {
@@ -53,7 +58,7 @@ namespace MCCloakFactory.ViewModels
 
             foreach (var part in CloakParts)
             {
-                part.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(CloakPartViewModel.ImagePath)) GeneratePreview(); };
+                part.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(CloakPartViewModel.ImagePath)) _debounceTimer?.Change(0, Timeout.Infinite); };
             }
 
             SelectImageCommand = new RelayCommand(param =>
@@ -78,40 +83,44 @@ namespace MCCloakFactory.ViewModels
 
                 if (cloakImage != null)
                 {
-                    // 看好了，傻逼！就这一行改动！用这个明确的方法，编译器就没法犯贱了！
-                    cloakImage.SaveAsPng(outputPath); 
+                    cloakImage.SaveAsPng(outputPath);
                     MessageBox.Show($"披风已保存到：\n{outputPath}", "操，成功了！", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
                     MessageBox.Show("你他妈至少选一张图片啊，傻逼！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-            }, _ => CloakParts.Any(p => !string.IsNullOrEmpty(p.ImagePath))); // 只有选了图，生成按钮才能按
+            }, _ => CloakParts.Any(p => !string.IsNullOrEmpty(p.ImagePath)));
         }
 
         private void GeneratePreview()
         {
-            var imagePaths = CloakParts.ToDictionary(p => p.Name, p => p.ImagePath ?? "");
-            var preview = _imageService.GenerateCloak(imagePaths, 64);
-
-            if (preview == null)
+            // 在UI线程上执行，因为计时器是在后台线程调用的
+            Application.Current?.Dispatcher.Invoke(() =>
             {
-                PreviewImage = null;
-                return;
-            }
+                var imagePaths = CloakParts.ToDictionary(p => p.Name, p => p.ImagePath ?? "");
+                // 这次，预览图的分辨率是跟着滑块走的！
+                var preview = _imageService.GenerateCloak(imagePaths, Resolution);
 
-            using var ms = new MemoryStream();
-            preview.Save(ms, new PngEncoder());
-            ms.Position = 0;
+                if (preview == null)
+                {
+                    PreviewImage = null;
+                    return;
+                }
 
-            var bitmapImage = new BitmapImage();
-            bitmapImage.BeginInit();
-            bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-            bitmapImage.StreamSource = ms;
-            bitmapImage.EndInit();
-            bitmapImage.Freeze();
+                using var ms = new MemoryStream();
+                preview.Save(ms, new PngEncoder());
+                ms.Position = 0;
 
-            PreviewImage = bitmapImage;
+                var bitmapImage = new BitmapImage();
+                bitmapImage.BeginInit();
+                bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
+                bitmapImage.StreamSource = ms;
+                bitmapImage.EndInit();
+                bitmapImage.Freeze();
+
+                PreviewImage = bitmapImage;
+            });
         }
     }
 }
