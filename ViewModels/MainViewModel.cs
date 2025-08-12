@@ -58,7 +58,13 @@ namespace MCCloakFactory.ViewModels
 
             foreach (var part in CloakParts)
             {
-                part.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(CloakPartViewModel.ImagePath)) _debounceTimer?.Change(0, Timeout.Infinite); };
+                part.PropertyChanged += (s, e) => 
+                {
+                    if (e.PropertyName == nameof(CloakPartViewModel.ImagePath) || e.PropertyName == nameof(CloakPartViewModel.ColorHex)) 
+                    {
+                        _debounceTimer?.Change(0, Timeout.Infinite); 
+                    }
+                };
             }
 
             SelectImageCommand = new RelayCommand(param =>
@@ -78,8 +84,11 @@ namespace MCCloakFactory.ViewModels
                 var outputPath = _dialogService.SaveFile();
                 if (string.IsNullOrEmpty(outputPath)) return;
 
-                var imagePaths = CloakParts.ToDictionary(p => p.Name, p => p.ImagePath ?? "");
-                var cloakImage = _imageService.GenerateCloak(imagePaths, Resolution);
+                var cloakPartInputs = CloakParts.ToDictionary(
+                    p => p.Name, 
+                    p => new ImageProcessingService.CloakPartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex }
+                );
+                var cloakImage = _imageService.GenerateCloak(cloakPartInputs, Resolution);
 
                 if (cloakImage != null)
                 {
@@ -88,9 +97,9 @@ namespace MCCloakFactory.ViewModels
                 }
                 else
                 {
-                    MessageBox.Show("你他妈至少选一张图片啊，傻逼！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("你他妈至少选一张图片或者填个颜色啊，傻逼！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
-            }, _ => CloakParts.Any(p => !string.IsNullOrEmpty(p.ImagePath)));
+            }, _ => CloakParts.Any(p => !string.IsNullOrEmpty(p.ImagePath) || !string.IsNullOrEmpty(p.ColorHex)));
         }
 
         private void GeneratePreview()
@@ -98,9 +107,12 @@ namespace MCCloakFactory.ViewModels
             // 在UI线程上执行，因为计时器是在后台线程调用的
             Application.Current?.Dispatcher.Invoke(() =>
             {
-                var imagePaths = CloakParts.ToDictionary(p => p.Name, p => p.ImagePath ?? "");
+                var cloakPartInputs = CloakParts.ToDictionary(
+                    p => p.Name, 
+                    p => new ImageProcessingService.CloakPartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex }
+                );
                 // 这次，预览图的分辨率是跟着滑块走的！
-                var preview = _imageService.GenerateCloak(imagePaths, Resolution);
+                var preview = _imageService.GenerateCloak(cloakPartInputs, Resolution);
 
                 if (preview == null)
                 {

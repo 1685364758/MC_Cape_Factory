@@ -4,11 +4,15 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:MCCloakFactory.ViewModels"
+        xmlns:conv="clr-namespace:MCCloakFactory.Converters"
         mc:Ignorable="d"
-        Title="MC披风工厂 - 终极互动版" Height="500" Width="800" MinHeight="400" MinWidth="600">
+        Title="MC披风工厂 - 终极互动版" Height="500" Width="800" MinHeight="450" MinWidth="700">
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
+    <Window.Resources>
+        <conv:HexToBrushConverter x:Key="HexToBrushConverter"/>
+    </Window.Resources>
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="2*"/>
@@ -62,14 +66,26 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center" Width="40"/>
-                                    <Border Grid.Column="1" BorderBrush="Gray" BorderThickness="1" Width="64" Height="64" Margin="10,0" Background="WhiteSmoke">
+                                    
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center" Width="40"/>
+                                    
+                                    <!-- 这个预览框现在能显示颜色了 -->
+                                    <Border Grid.Column="1" BorderBrush="Gray" BorderThickness="1" Width="64" Height="64" Margin="10,0"
+                                            Background="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}, FallbackValue=WhiteSmoke}">
                                         <Image Source="{Binding ImagePath}" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                                     </Border>
-                                    <Button Grid.Column="2" Content="选图" Command="{Binding DataContext.SelectImageCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Width="75" Padding="5"/>
+                                    
+                                    <!-- 新加的颜色输入框 -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="5,0">
+                                        <Label Content="颜色代码 (#RRGGBB)" Padding="0,0,0,2" FontSize="10" Foreground="Gray"/>
+                                        <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="输入 #RRGGBB 格式的颜色代码，会覆盖图片选择"/>
+                                    </StackPanel>
+                                    
+                                    <Button Grid.Column="3" Content="选图" VerticalAlignment="Center" Command="{Binding DataContext.SelectImageCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Width="75" Padding="5"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
