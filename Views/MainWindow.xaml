@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:MCCloakFactory.ViewModels"
         xmlns:conv="clr-namespace:MCCloakFactory.Converters"
         mc:Ignorable="d"
-        Title="MC披风工厂 - 终极互动版" Height="500" Width="800" MinHeight="450" MinWidth="700">
+        Title="MC披风工厂 - 终极互动版" Height="700" Width="1000" MinHeight="450" MinWidth="700">
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
@@ -15,30 +15,41 @@
     </Window.Resources>
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="4*"/>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="3*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- 左侧预览区 - 加上了名字和事件监听 -->
-        <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Margin="5" Background="#FFE0E0E0"
-                x:Name="PreviewBorder" ClipToBounds="True"
-                MouseWheel="PreviewBorder_MouseWheel"
-                MouseLeftButtonDown="PreviewBorder_MouseLeftButtonDown"
-                MouseLeftButtonUp="PreviewBorder_MouseLeftButtonUp"
-                MouseMove="PreviewBorder_MouseMove">
-            <Image Source="{Binding PreviewImage}"
-                   x:Name="PreviewImageElement"
-                   RenderOptions.BitmapScalingMode="NearestNeighbor"
-                   RenderTransformOrigin="0.5,0.5">
-                <Image.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform/>
-                        <TranslateTransform/>
-                    </TransformGroup>
-                </Image.RenderTransform>
-            </Image>
-        </Border>
+        <!-- 左侧预览区 - 加上了操作提示 -->
+        <Grid Grid.Column="0">
+            <Border BorderBrush="Gray" BorderThickness="1" Margin="5" Background="#FFE0E0E0"
+                    x:Name="PreviewBorder" ClipToBounds="True"
+                    MouseWheel="PreviewBorder_MouseWheel"
+                    MouseLeftButtonDown="PreviewBorder_MouseLeftButtonDown"
+                    MouseLeftButtonUp="PreviewBorder_MouseLeftButtonUp"
+                    MouseMove="PreviewBorder_MouseMove">
+                <Image Source="{Binding PreviewImage}"
+                       x:Name="PreviewImageElement"
+                       RenderOptions.BitmapScalingMode="NearestNeighbor"
+                       RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform/>
+                            <TranslateTransform/>
+                        </TransformGroup>
+                    </Image.RenderTransform>
+                </Image>
+            </Border>
+            <!-- 这个就是新加的操作提示，它不会挡住你的鼠标操作 -->
+            <Border HorizontalAlignment="Center" VerticalAlignment="Top"
+                    Margin="0,10,0,0" Padding="8,3"
+                    Background="#80000000" CornerRadius="10"
+                    IsHitTestVisible="False">
+                <TextBlock Text="左键拖动，滚轮缩放，双击复位"
+                           Foreground="White"
+                           IsHitTestVisible="False" />
+            </Border>
+        </Grid>
 
         <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"/>
 
@@ -55,7 +66,7 @@
                     <Slider Grid.Column="1" Minimum="64" Maximum="1024" Value="{Binding Resolution}" TickFrequency="64" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="{Binding Resolution, StringFormat={}{0}px}" VerticalAlignment="Center" Margin="5,0"/>
                 </Grid>
-                <Button Content="生成最终披风" Command="{Binding GenerateCommand}" FontWeight="Bold" Margin="0,10,0,0" Padding="5"/>
+                <Button Content="生成披风" Command="{Binding GenerateCommand}" FontWeight="Bold" Margin="0,10,0,0" Padding="5"/>
             </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">

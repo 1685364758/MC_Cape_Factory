@@ -1,0 +1,22 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <!-- 透明背景 -->
+  
+  <!-- Minecraft风格的红色披风/旗帜 -->
+  <path d="M 8 4 L 56 4 L 56 60 L 32 48 L 8 60 Z" fill="#D32F2F" stroke="#9A2222" stroke-width="2"/>
+  
+  <!-- 代表“工厂”的块状、像素艺术风格的齿轮 -->
+  <g transform="translate(32, 32)" fill="#A9A9A9" stroke="#7A7A7A" stroke-width="1.5">
+    <!-- 齿轮齿的主要十字形状 -->
+    <rect x="-5" y="-16" width="10" height="32" rx="1"/>
+    <rect x="-16" y="-5" width="32" height="10" rx="1"/>
+    
+    <!-- 更多齿轮齿的对角十字形状 -->
+    <g transform="rotate(45)">
+      <rect x="-5" y="-16" width="10" height="32" rx="1"/>
+      <rect x="-16" y="-5" width="32" height="10" rx="1"/>
+    </g>
+
+    <!-- 齿轮的中心孔 -->
+    <circle cx="0" cy="0" r="7" fill="#3C3C3C" stroke="#7A7A7A" stroke-width="1.5"/>
+  </g>
+</svg>
