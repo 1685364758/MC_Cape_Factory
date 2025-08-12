@@ -1,6 +1,6 @@
-namespace MCCloakFactory.ViewModels
+namespace MCCapeFactory.ViewModels
 {
-    public class CloakPartViewModel : ViewModelBase
+    public class CapePartViewModel : ViewModelBase
     {
         public string Name { get; }
 
@@ -42,7 +42,7 @@ namespace MCCloakFactory.ViewModels
             }
         }
 
-        public CloakPartViewModel(string name)
+        public CapePartViewModel(string name)
         {
             Name = name;
         }

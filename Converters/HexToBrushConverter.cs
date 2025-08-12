@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace MCCloakFactory.Converters
+namespace MCCapeFactory.Converters
 {
     public class HexToBrushConverter : IValueConverter
     {

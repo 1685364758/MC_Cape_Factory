@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Input;
 
-namespace MCCloakFactory.ViewModels.Commands
+namespace MCCapeFactory.ViewModels.Commands
 {
     public class RelayCommand : ICommand
     {

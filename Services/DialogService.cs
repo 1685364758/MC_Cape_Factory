@@ -1,7 +1,6 @@
 using Microsoft.Win32;
-using System;
 
-namespace MCCloakFactory.Services
+namespace MCCapeFactory.Services
 {
     public class DialogService
     {

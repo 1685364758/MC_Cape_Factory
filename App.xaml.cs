@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 
-namespace MCCloakFactory
+namespace MCCapeFactory
 {
     /// <summary>
     /// Interaction logic for App.xaml

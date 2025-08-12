@@ -5,19 +5,19 @@ using System.IO;
 using System;
 using System.Collections.Generic;
 
-namespace MCCloakFactory.Services
+namespace MCCapeFactory.Services
 {
     public class ImageProcessingService
     {
         // 定义一个类来封装每个部分的数据，可以是图片路径也可以是颜色
-        public class CloakPartInput
+        public class CapePartInput
         {
             public string ImagePath { get; set; }
             public string ColorHex { get; set; }
         }
 
         // 这次，我们用你提供的那个神圣的SVG布局
-        public Image GenerateCloak(Dictionary<string, CloakPartInput> cloakPartInputs, int finalWidth)
+        public Image GenerateCape(Dictionary<string, CapePartInput> CapePartInputs, int finalWidth)
         {
             // 保证2:1的比例，操，这是关键
             int finalHeight = finalWidth / 2;
@@ -48,7 +48,7 @@ namespace MCCloakFactory.Services
                 var name = pair.Key;
                 var baseRect = pair.Value;
 
-                if (cloakPartInputs.TryGetValue(name, out var input) && input != null)
+                if (CapePartInputs.TryGetValue(name, out var input) && input != null)
                 {
                     // 计算这个部分在最终画布上的目标矩形
                     var targetRect = new Rectangle(

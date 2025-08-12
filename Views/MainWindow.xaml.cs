@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace MCCloakFactory.Views
+namespace MCCapeFactory.Views
 {
     public partial class MainWindow : Window
     {
