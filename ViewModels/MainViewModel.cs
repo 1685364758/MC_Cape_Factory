@@ -1,5 +1,6 @@
 using MCCloakFactory.Services;
 using MCCloakFactory.ViewModels.Commands;
+using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -16,7 +17,7 @@ namespace MCCloakFactory.ViewModels
     {
         private readonly DialogService _dialogService;
         private readonly ImageProcessingService _imageService;
-        private Timer? _debounceTimer; // 这就是我们的延迟发射器
+        private Timer _debounceTimer; // 这就是我们的延迟发射器
 
         public ObservableCollection<CloakPartViewModel> CloakParts { get; }
 
@@ -29,13 +30,13 @@ namespace MCCloakFactory.ViewModels
                 if (SetProperty(ref _resolution, value))
                 {
                     // 别他妈一动就射，给老子等200毫秒
-                    _debounceTimer?.Change(200, Timeout.Infinite);
+                    _debounceTimer.Change(200, Timeout.Infinite);
                 }
             }
         }
 
-        private BitmapImage? _previewImage;
-        public BitmapImage? PreviewImage
+        private BitmapImage _previewImage;
+        public BitmapImage PreviewImage
         {
             get => _previewImage;
             private set => SetProperty(ref _previewImage, value); // 改成private，只能内部设置
@@ -62,7 +63,7 @@ namespace MCCloakFactory.ViewModels
                 {
                     if (e.PropertyName == nameof(CloakPartViewModel.ImagePath) || e.PropertyName == nameof(CloakPartViewModel.ColorHex)) 
                     {
-                        _debounceTimer?.Change(0, Timeout.Infinite); 
+                        _debounceTimer.Change(0, Timeout.Infinite); 
                     }
                 };
             }

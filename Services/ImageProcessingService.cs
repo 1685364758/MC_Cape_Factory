@@ -2,6 +2,8 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using System.IO;
+using System;
+using System.Collections.Generic;
 
 namespace MCCloakFactory.Services
 {
@@ -10,12 +12,12 @@ namespace MCCloakFactory.Services
         // 定义一个类来封装每个部分的数据，可以是图片路径也可以是颜色
         public class CloakPartInput
         {
-            public string? ImagePath { get; set; }
-            public string? ColorHex { get; set; }
+            public string ImagePath { get; set; }
+            public string ColorHex { get; set; }
         }
 
         // 这次，我们用你提供的那个神圣的SVG布局
-        public Image? GenerateCloak(Dictionary<string, CloakPartInput> cloakPartInputs, int finalWidth)
+        public Image GenerateCloak(Dictionary<string, CloakPartInput> cloakPartInputs, int finalWidth)
         {
             // 保证2:1的比例，操，这是关键
             int finalHeight = finalWidth / 2;
@@ -39,8 +41,13 @@ namespace MCCloakFactory.Services
             double scaleX = finalWidth / 64.0;
             double scaleY = finalHeight / 32.0;
 
-            foreach (var (name, baseRect) in layout)
+            // 操，.NET Framework 这老逼样的不支持在 foreach 里解构 KeyValuePair
+            // 改成老实巴交的循环
+            foreach (var pair in layout)
             {
+                var name = pair.Key;
+                var baseRect = pair.Value;
+
                 if (cloakPartInputs.TryGetValue(name, out var input) && input != null)
                 {
                     // 计算这个部分在最终画布上的目标矩形
@@ -69,12 +76,9 @@ namespace MCCloakFactory.Services
                     // 没图片就用颜色
                     else if (!string.IsNullOrEmpty(input.ColorHex) && Rgba32.TryParseHex(input.ColorHex, out var color))
                     {
-                        // 用一个临时图像来创建纯色填充，然后画到主画布上
-                        // 这样就不需要 SixLabors.ImageSharp.Drawing 这个包了，操
-                        using (var colorFill = new Image<Rgba32>(targetRect.Width, targetRect.Height))
+                        // 直接用颜色值创建Image对象，这比之前的方法更直接，也不需要Drawing包
+                        using (var colorFill = new Image<Rgba32>(Configuration.Default, targetRect.Width, targetRect.Height, color))
                         {
-                            // 给临时图像上色
-                            colorFill.Mutate(c => c.BackgroundColor(color));
                             // 把上了色的临时图像画到最终画布的指定位置
                             finalImage.Mutate(ctx => ctx.DrawImage(colorFill, targetRect.Location, 1f));
                         }

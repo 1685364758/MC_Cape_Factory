@@ -6,8 +6,8 @@ namespace MCCloakFactory.ViewModels
 
         private bool _isUpdating;
 
-        private string? _imagePath;
-        public string? ImagePath
+        private string _imagePath;
+        public string ImagePath
         {
             get => _imagePath;
             set
@@ -24,8 +24,8 @@ namespace MCCloakFactory.ViewModels
             }
         }
 
-        private string? _colorHex;
-        public string? ColorHex
+        private string _colorHex;
+        public string ColorHex
         {
             get => _colorHex;
             set

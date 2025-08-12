@@ -2,29 +2,26 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 操，改成 .NET Framework 4.8.1，到处都能跑 -->
+    <TargetFramework>net481</TargetFramework>
+    <!-- 禁用Nullable和ImplicitUsings，老子自己控制 -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
+    <!-- 用最新的C#语言版本，爽 -->
+    <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
-  <!-- 这是给“独立胖子模式”的配置，操，就用这个！ -->
-  <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishTrimmed>false</PublishTrimmed>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-  </PropertyGroup>
+  <!-- 干掉独立胖子模式的配置，现在程序苗条了 -->
 
   <ItemGroup>
     <None Remove="Assets\app_icon.ico" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.4" />
+    <!-- 降级到1.0.4版本，这鸡巴版本才能在.NET Framework上跑 -->
+    <PackageReference Include="SixLabors.ImageSharp" Version="1.0.4" />
   </ItemGroup>
 
   <ItemGroup>
