@@ -37,7 +37,12 @@ namespace MCCapeFactory.ViewModels
         // --- Public Properties for Binding ---
         public BitmapImage PreviewImage { get; private set; }
 
-        public int OpacityPercent { get; set; } = 100;
+        private int _opacityPercent = 100;
+        public int OpacityPercent
+        {
+            get => _opacityPercent;
+            set => SetProperty(ref _opacityPercent, value);
+        }
 
         private bool _isCroppingEnabled;
         public bool IsCroppingEnabled
@@ -58,10 +63,20 @@ namespace MCCapeFactory.ViewModels
             }
         }
 
-        public bool KeepAspectRatio { get; set; }
+        private bool _keepAspectRatio;
+        public bool KeepAspectRatio
+        {
+            get => _keepAspectRatio;
+            set => SetProperty(ref _keepAspectRatio, value);
+        }
 
         // 新加一个属性，绑定到复选框，控制裁剪是不是要被限制在图片内部
-        public bool ClampToImageBounds { get; set; }
+        private bool _clampToImageBounds;
+        public bool ClampToImageBounds
+        {
+            get => _clampToImageBounds;
+            set => SetProperty(ref _clampToImageBounds, value);
+        }
 
         private Rect _displayCropRectangle;
         public Rect DisplayCropRectangle
@@ -118,15 +133,12 @@ namespace MCCapeFactory.ViewModels
         
         private void LoadStateFromModel()
         {
+            // SetProperty in each setter will handle the change notification.
+            // No need for explicit OnPropertyChanged calls here anymore.
             OpacityPercent = _editState.OpacityPercent;
             IsCroppingEnabled = _editState.IsCroppingEnabled;
             KeepAspectRatio = _editState.KeepAspectRatio;
             ClampToImageBounds = _editState.ClampToImageBounds; // 从状态对象里加载
-
-            OnPropertyChanged(nameof(OpacityPercent));
-            OnPropertyChanged(nameof(IsCroppingEnabled));
-            OnPropertyChanged(nameof(KeepAspectRatio));
-            OnPropertyChanged(nameof(ClampToImageBounds)); // 通知UI更新
             
             // The display rectangle will be calculated once the view size is known.
         }
