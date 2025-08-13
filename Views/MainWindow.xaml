@@ -96,7 +96,10 @@
                                         <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged, Delay=200}" ToolTip="输入 #RRGGBB 格式的颜色代码，会覆盖图片选择"/>
                                     </StackPanel>
                                     
-                                    <Button Grid.Column="3" Content="选图" VerticalAlignment="Center" Command="{Binding DataContext.SelectImageCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Width="75" Padding="5"/>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                        <Button Content="选图" Command="{Binding DataContext.SelectImageCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Width="75" Padding="5" Margin="0,0,0,2.5"/>
+                                        <Button Content="编辑" Width="75" Padding="5" Margin="0,2.5,0,0" IsEnabled="False" ToolTip="此功能正在快马加鞭地开发中..."/>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </DataTemplate>
