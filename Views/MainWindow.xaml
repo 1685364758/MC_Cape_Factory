@@ -56,15 +56,19 @@
         <!-- 右侧控制区 -->
         <DockPanel Grid.Column="2" Margin="5">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Vertical">
+                <!-- 宽度控制区域现在包含滑块和文本框 -->
                 <Grid Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Label Content="宽度:" VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Minimum="64" Maximum="1536" Value="{Binding Resolution}" TickFrequency="4" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="{Binding Resolution, StringFormat={}{0}px}" VerticalAlignment="Center" Margin="5,0"/>
+                    <Label Content="宽度:" Grid.Column="0" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" Minimum="64" Maximum="6400" Value="{Binding Resolution}" TickFrequency="4" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="5,0">
+                        <TextBox Text="{Binding Resolution, UpdateSourceTrigger=PropertyChanged, Delay=300}" Width="60" TextAlignment="Center" ToolTip="宽度必须是4的倍数 (最小64)"/>
+                        <TextBlock Text="px" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                    </StackPanel>
                 </Grid>
                 <Button Content="生成披风" Command="{Binding GenerateCommand}" FontWeight="Bold" Margin="0,10,0,0" Padding="5"/>
             </StackPanel>

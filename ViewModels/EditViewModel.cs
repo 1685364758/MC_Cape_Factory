@@ -334,69 +334,62 @@ namespace MCCapeFactory.ViewModels
             var anchor = GetResizeAnchor(_cropRectAtDragStart, _activeResizeHandle);
             var currentPoint = p;
 
-            // 如果不保持比例，但需要限制边界，我们就直接把鼠标坐标限制在图里。
-            if (ClampToImageBounds && !KeepAspectRatio && !_imageRenderRect.IsEmpty)
-            {
-                currentPoint.X = Math.Max(_imageRenderRect.Left, Math.Min(_imageRenderRect.Right, currentPoint.X));
-                currentPoint.Y = Math.Max(_imageRenderRect.Top, Math.Min(_imageRenderRect.Bottom, currentPoint.Y));
-            }
-
-            var width = Math.Abs(currentPoint.X - anchor.X);
-            var height = Math.Abs(currentPoint.Y - anchor.Y);
-
-            // 关键修复：正确识别边角和侧边句柄
             bool isHorizontal = _activeResizeHandle.ToString().Contains("Left") || _activeResizeHandle.ToString().Contains("Right");
             bool isVertical = _activeResizeHandle.ToString().Contains("Top") || _activeResizeHandle.ToString().Contains("Bottom");
 
-            if (KeepAspectRatio)
-            {
-                const double aspectRatio = 5.0 / 8.0;
+            // Step 1: Calculate raw width and height based on interaction type
+            double width, height;
+            const double aspectRatio = 5.0 / 8.0;
 
-                // 根据句柄类型确定主导轴
-                if (isHorizontal && !isVertical) // 左右句柄
-                {
-                    height = width / aspectRatio;
-                }
-                else if (isVertical && !isHorizontal) // 上下句柄
-                {
-                    width = height * aspectRatio;
-                }
-                else // 角句柄
+            if (isVertical && !isHorizontal) // Pure vertical drag
+            {
+                height = Math.Abs(currentPoint.Y - anchor.Y);
+                width = KeepAspectRatio ? height * aspectRatio : _cropRectAtDragStart.Width;
+            }
+            else if (isHorizontal && !isVertical) // Pure horizontal drag
+            {
+                width = Math.Abs(currentPoint.X - anchor.X);
+                height = KeepAspectRatio ? width / aspectRatio : _cropRectAtDragStart.Height;
+            }
+            else // Corner drag
+            {
+                width = Math.Abs(currentPoint.X - anchor.X);
+                height = Math.Abs(currentPoint.Y - anchor.Y);
+                if (KeepAspectRatio)
                 {
                     if (width / aspectRatio > height)
-                    {
                         height = width / aspectRatio;
-                    }
                     else
-                    {
                         width = height * aspectRatio;
-                    }
                 }
             }
-            else
-            {
-                // 关键修复：当不保持比例时，拖动侧边句柄不应改变另一边的尺寸
-                if (isHorizontal && !isVertical) // 左右句柄
-                {
-                    height = _cropRectAtDragStart.Height;
-                }
-                else if (isVertical && !isHorizontal) // 上下句柄
-                {
-                    width = _cropRectAtDragStart.Width;
-                }
-            }
-            
-            // 如果需要限制，就检查调整后的矩形是否超界，如果超了就等比例缩放回来。
-            // (注意：这个限制逻辑本身可能对侧边句柄不够完美，但我们优先修复崩溃问题)
+
+            // Step 2: Clamp width and height to image bounds if required
             if (ClampToImageBounds && !_imageRenderRect.IsEmpty)
             {
-                double maxWidth = (p.X >= anchor.X) ? _imageRenderRect.Right - anchor.X : anchor.X - _imageRenderRect.Left;
-                double maxHeight = (p.Y >= anchor.Y) ? _imageRenderRect.Bottom - anchor.Y : anchor.Y - _imageRenderRect.Top;
+                double maxWidth, maxHeight;
                 
-                // 确保不为负
+                // Core Fix: Calculate max dimensions correctly based on handle type, not mouse position on the other axis.
+                if (isVertical && !isHorizontal)
+                {
+                    maxHeight = p.Y >= anchor.Y ? _imageRenderRect.Bottom - anchor.Y : anchor.Y - _imageRenderRect.Top;
+                    maxWidth = _imageRenderRect.Width;
+                }
+                else if (isHorizontal && !isVertical)
+                {
+                    maxWidth = p.X >= anchor.X ? _imageRenderRect.Right - anchor.X : anchor.X - _imageRenderRect.Left;
+                    maxHeight = _imageRenderRect.Height;
+                }
+                else // Corner drag
+                {
+                    maxWidth = p.X >= anchor.X ? _imageRenderRect.Right - anchor.X : anchor.X - _imageRenderRect.Left;
+                    maxHeight = p.Y >= anchor.Y ? _imageRenderRect.Bottom - anchor.Y : anchor.Y - _imageRenderRect.Top;
+                }
+
                 maxWidth = Math.Max(0, maxWidth);
                 maxHeight = Math.Max(0, maxHeight);
 
+                // Reduce size if it exceeds the max, maintaining aspect ratio if needed
                 if (width > maxWidth) {
                     if (KeepAspectRatio) height *= maxWidth / width;
                     width = maxWidth;
@@ -407,16 +400,16 @@ namespace MCCapeFactory.ViewModels
                 }
             }
 
-            // 根据原始鼠标方向和最终计算出的宽高来定左上角
+            // Step 3: Calculate the final top-left position (x, y) based on anchor
             var x = p.X >= anchor.X ? anchor.X : anchor.X - width;
             var y = p.Y >= anchor.Y ? anchor.Y : anchor.Y - height;
             
-            // 关键修复：当拖动侧边句柄时，矩形应在另一轴上保持居中
-            if (isHorizontal && !isVertical) // 左右句柄
+            // Step 4: For side-drags, re-center the rectangle on the non-dragged axis
+            if (isHorizontal && !isVertical) // Horizontal drag, center vertically
             {
                 y = anchor.Y - height / 2;
             }
-            else if (isVertical && !isHorizontal) // 上下句柄
+            else if (isVertical && !isHorizontal) // Vertical drag, center horizontally
             {
                 x = anchor.X - width / 2;
             }

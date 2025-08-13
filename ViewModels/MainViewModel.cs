@@ -27,10 +27,39 @@ namespace MCCapeFactory.ViewModels
             get => _resolution;
             set
             {
+                if (value == _resolution) return;
+
+                // 先他妈验证了再说
+                if (value < 64)
+                {
+                    MessageBox.Show($"宽度必须大于等于 64 像素，你输的 {value} 是个什么鸡巴玩意儿？", "尺寸太小", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    OnPropertyChanged(nameof(Resolution)); // 强制UI滚回去
+                    return;
+                }
+
+                if (value % 4 != 0)
+                {
+                    string message;
+                    if (value % 2 != 0)
+                    {
+                        message = $"宽度 {value} 不是2的倍数。";
+                    }
+                    else 
+                    {
+                        message = $"高度 {value / 2} 不是2的倍数。";
+                    }
+                    message += "\n为了不出错，宽度和高度都必须是2的倍数（即宽度是4的倍数），给老子改！";
+
+                    MessageBox.Show(message, "无效尺寸", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    OnPropertyChanged(nameof(Resolution)); // 强制UI滚回去
+                    return;
+                }
+                
+                // 验证通过，再更新
                 if (SetProperty(ref _resolution, value))
                 {
-                    // 别他妈一动就射，给老子等200毫秒
-                    _debounceTimer.Change(200, Timeout.Infinite);
+                    // 别他妈一动就射，给老子等一会儿
+                    _debounceTimer.Change(300, Timeout.Infinite);
                 }
             }
         }
