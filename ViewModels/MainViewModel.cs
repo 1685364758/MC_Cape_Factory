@@ -89,7 +89,8 @@ namespace MCCapeFactory.ViewModels
                 if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.OriginalImagePath) && File.Exists(part.OriginalImagePath))
                 {
                     // 创建新窗口的ViewModel，用的是原始图片路径，这才是关键
-                    var editViewModel = new EditViewModel(part.OriginalImagePath);
+                    // 并且，把这个部件的编辑状态(part.EditState)也他妈一起传进去！
+                    var editViewModel = new EditViewModel(part.OriginalImagePath, part.EditState);
 
                     // 创建新窗口，并把ViewModel喂给它
                     var editWindow = new EditWindow

@@ -1,3 +1,5 @@
+using MCCapeFactory.ViewModels;
+
 namespace MCCapeFactory.ViewModels
 {
     public class CapePartViewModel : ViewModelBase
@@ -8,6 +10,9 @@ namespace MCCapeFactory.ViewModels
 
         // 新增：这才是用户选的原始图，编辑功能永远以它为准
         public string OriginalImagePath { get; private set; }
+        
+        // 新增：每个部件都有自己的编辑状态，这才是灵魂
+        public ImageEditState EditState { get; }
 
         // 这玩意儿告诉UI，现在是不是有图
         public bool IsImageSelected => !string.IsNullOrEmpty(ImagePath);
@@ -48,6 +53,7 @@ namespace MCCapeFactory.ViewModels
                         ImagePath = null; // 填了色，图片路径就给老子滚蛋
                         OriginalImagePath = null; // 顺便把原始路径也干掉
                         OnPropertyChanged(nameof(OriginalImagePath));
+                        EditState.Reset(); // 选了颜色，之前对图片的编辑状态也得滚蛋
                         _isUpdating = false;
                     }
                 }
@@ -60,12 +66,14 @@ namespace MCCapeFactory.ViewModels
             OriginalImagePath = path;
             OnPropertyChanged(nameof(OriginalImagePath));
             ImagePath = path; // 这会触发上面的set，自动清空颜色
+            EditState.Reset(); // 选了新图，之前的编辑状态给老子重置
         }
 
 
         public CapePartViewModel(string name)
         {
             Name = name;
+            EditState = new ImageEditState(); // 妈的，一出生就得带着状态
         }
     }
 }
