@@ -6,6 +6,9 @@ namespace MCCapeFactory.ViewModels
 
         private bool _isUpdating;
 
+        // 这玩意儿告诉UI，现在是不是有图
+        public bool IsImageSelected => !string.IsNullOrEmpty(ImagePath);
+
         private string _imagePath;
         public string ImagePath
         {
@@ -14,6 +17,8 @@ namespace MCCapeFactory.ViewModels
             {
                 if (SetProperty(ref _imagePath, value))
                 {
+                    // ImagePath 变了，IsImageSelected 的值也肯定变了，通知UI更新
+                    OnPropertyChanged(nameof(IsImageSelected));
                     if (!_isUpdating && !string.IsNullOrEmpty(value))
                     {
                         _isUpdating = true;

@@ -1,5 +1,6 @@
 using MCCapeFactory.Services;
 using MCCapeFactory.ViewModels.Commands;
+using MCCapeFactory.Views; // 新加的，不然找不到EditWindow
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -42,6 +43,7 @@ namespace MCCapeFactory.ViewModels
         }
 
         public ICommand SelectImageCommand { get; }
+        public ICommand EditCommand { get; } // 新加的编辑命令
         public ICommand GenerateCommand { get; }
 
         public MainViewModel()
@@ -78,6 +80,24 @@ namespace MCCapeFactory.ViewModels
                     }
                 }
             });
+
+            // 这就是新加的编辑命令的逻辑
+            EditCommand = new RelayCommand(param =>
+            {
+                if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.ImagePath))
+                {
+                    // 创建新窗口，准备搞事
+                    var editWindow = new EditWindow
+                    {
+                        Title = $"编辑 - {Path.GetFileName(part.ImagePath)}", // 窗口标题显示文件名，够不够贴心？
+                        Owner = Application.Current.MainWindow // 让新窗口属于主窗口，不会乱跑
+                    };
+                    // 暂时还没东西，就先这么着吧
+                    editWindow.Show();
+                }
+            },
+            // 这个命令能不能用，就看你有没有选中一个带图的部件
+            param => param is CapePartViewModel part && !string.IsNullOrEmpty(part.ImagePath));
 
             GenerateCommand = new RelayCommand(_ =>
             {
