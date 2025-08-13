@@ -10,7 +10,7 @@
 - **简单易用的界面**：直观的用户界面，方便用户操作。
 
 ## 程序截图
-<img src="https://gitee.com/heob8r/MC_Cape_Factory/blob/main/README_MEDIA/screenshot_2025-08-13_1.webp">
+<img src="https://gitee.com/heob8r/MC_Cape_Factory/raw/main/README_MEDIA/screenshot_2025-08-13_1.webp">
 
 ## 使用方法
 
