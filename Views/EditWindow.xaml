@@ -3,38 +3,67 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MCCapeFactory.Views"
+        xmlns:vm="clr-namespace:MCCapeFactory.ViewModels"
         mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:EditViewModel, IsDesignTimeCreatable=False}"
         Title="编辑图片" Height="600" Width="800"
+        MinWidth="400" MinHeight="300"
         WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
-        ResizeMode="NoResize">
-    <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Width" Value="90"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="5,0"/>
-        </Style>
-    </Window.Resources>
-    <Grid Margin="15">
+        ShowInTaskbar="False">
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="200"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        
-        <!-- 主内容区 -->
-        <Border Grid.Row="0" BorderBrush="#CCCCCC" BorderThickness="1" Background="#F0F0F0" CornerRadius="5" Margin="0,0,0,15">
-             <TextBlock Text="图像编辑功能正在施工中..." 
-                       HorizontalAlignment="Center" 
-                       VerticalAlignment="Center" 
-                       FontSize="22" 
-                       Foreground="#999999"/>
+
+        <!-- 1. 图片预览区 -->
+        <Border Grid.Row="0" Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Background="#FFE0E0E0" ClipToBounds="True">
+            <Image Source="{Binding PreviewImage}" 
+                   RenderOptions.BitmapScalingMode="NearestNeighbor" 
+                   Stretch="Uniform"/>
         </Border>
 
-        <!-- 底部按钮区 -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="确定" IsDefault="True" Click="OkButton_Click" />
-            <Button Content="取消" IsCancel="True" />
+        <GridSplitter Grid.Row="0" Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent"/>
+
+        <!-- 2. 右侧控制区 -->
+        <ScrollViewer Grid.Row="0" Grid.Column="2" VerticalScrollBarVisibility="Auto" Margin="5,0,0,0">
+             <StackPanel>
+                <GroupBox Header="不透明度" Padding="5">
+                    <!-- 用Grid布局，让滑块和文本框并排，更紧凑 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <Slider Grid.Column="0" Minimum="0" Maximum="100" 
+                                Value="{Binding OpacityPercent}" 
+                                IsSnapToTickEnabled="True" TickFrequency="1"
+                                VerticalAlignment="Center"/>
+                        
+                        <!-- 把文本框和百分号放在一起 -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <TextBox Text="{Binding OpacityPercent, UpdateSourceTrigger=PropertyChanged, Delay=200}" 
+                                     Width="45" TextAlignment="Center"/>
+                            <TextBlock Text="%" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+            
+                <Button Content="还原" Command="{Binding ResetCommand}" Margin="0,15,0,0" Padding="5" ToolTip="将所有编辑项重置为初始状态"/>
+            </StackPanel>
+        </ScrollViewer>
+       
+
+        <!-- 3. 底部按钮区 -->
+        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="确定" IsDefault="True" Click="OkButton_Click" Width="80" Padding="5" FontWeight="Bold"/>
+            <Button Content="取消" IsCancel="True" Width="80" Padding="5" Margin="5,0,0,0"/>
         </StackPanel>
     </Grid>
 </Window>

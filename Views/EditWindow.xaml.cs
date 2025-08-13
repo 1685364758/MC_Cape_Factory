@@ -1,3 +1,4 @@
+using MCCapeFactory.ViewModels;
 using System.Windows;
 
 namespace MCCapeFactory.Views
@@ -14,9 +15,18 @@ namespace MCCapeFactory.Views
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            // 这地方以后会处理图片编辑的结果
-            // 现在，把DialogResult设成true，代表“操作成功”，然后关掉窗口
-            this.DialogResult = true;
+            // 获取ViewModel并执行保存操作
+            if (this.DataContext is EditViewModel viewModel)
+            {
+                viewModel.SaveChanges();
+                // 把DialogResult设成true，代表“操作成功”，然后关掉窗口
+                this.DialogResult = true;
+            }
+            else
+            {
+                // 如果没有DataContext或者类型不对，就当做取消操作
+                this.DialogResult = false;
+            }
         }
     }
 }

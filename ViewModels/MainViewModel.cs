@@ -1,6 +1,6 @@
 using MCCapeFactory.Services;
 using MCCapeFactory.ViewModels.Commands;
-using MCCapeFactory.Views; // 新加的，不然找不到EditWindow
+using MCCapeFactory.Views;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -9,7 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Png;
-using System.Threading; // 需要这个命名空间
+using System.Threading;
 
 namespace MCCapeFactory.ViewModels
 {
@@ -76,7 +76,8 @@ namespace MCCapeFactory.ViewModels
                     var path = _dialogService.OpenFile("图片文件|*.png;*.jpg;*.bmp");
                     if (!string.IsNullOrEmpty(path))
                     {
-                        part.ImagePath = path;
+                        // 用新方法，保证原始路径被正确记录下来
+                        part.SetNewImageFile(path);
                     }
                 }
             });
@@ -84,16 +85,27 @@ namespace MCCapeFactory.ViewModels
             // 这就是新加的编辑命令的逻辑
             EditCommand = new RelayCommand(param =>
             {
-                if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.ImagePath))
+                // 现在我们用 OriginalImagePath 来创建编辑器，确保每次都从原图开始
+                if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.OriginalImagePath) && File.Exists(part.OriginalImagePath))
                 {
-                    // 创建新窗口，准备搞事
+                    // 创建新窗口的ViewModel，用的是原始图片路径，这才是关键
+                    var editViewModel = new EditViewModel(part.OriginalImagePath);
+
+                    // 创建新窗口，并把ViewModel喂给它
                     var editWindow = new EditWindow
                     {
                         Title = $"编辑 - {part.Name}", // 窗口标题现在显示部件名，避免误解
-                        Owner = Application.Current.MainWindow // 让新窗口属于主窗口，不会乱跑
+                        Owner = Application.Current.MainWindow, // 让新窗口属于主窗口，不会乱跑
+                        DataContext = editViewModel // 关键：把ViewModel传给View
                     };
+
                     // 用ShowDialog()，这下主窗口就动不了了，操
-                    editWindow.ShowDialog();
+                    // 如果用户点了“确定”(DialogResult == true)，就更新图片路径
+                    if (editWindow.ShowDialog() == true)
+                    {
+                        // 编辑完了，只更新用于显示的 ImagePath，别他妈动 OriginalImagePath
+                        part.ImagePath = editViewModel.EditedImagePath;
+                    }
                 }
             },
             // 这个命令能不能用，就看你有没有选中一个带图的部件
