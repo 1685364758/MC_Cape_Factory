@@ -92,8 +92,8 @@ namespace MCCapeFactory.ViewModels
                         Title = $"编辑 - {part.Name}", // 窗口标题现在显示部件名，避免误解
                         Owner = Application.Current.MainWindow // 让新窗口属于主窗口，不会乱跑
                     };
-                    // 暂时还没东西，就先这么着吧
-                    editWindow.Show();
+                    // 用ShowDialog()，这下主窗口就动不了了，操
+                    editWindow.ShowDialog();
                 }
             },
             // 这个命令能不能用，就看你有没有选中一个带图的部件
