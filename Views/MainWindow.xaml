@@ -63,7 +63,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Label Content="宽度:" VerticalAlignment="Center"/>
-                    <Slider Grid.Column="1" Minimum="64" Maximum="1024" Value="{Binding Resolution}" TickFrequency="64" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="1" Minimum="64" Maximum="1536" Value="{Binding Resolution}" TickFrequency="4" IsSnapToTickEnabled="True" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="{Binding Resolution, StringFormat={}{0}px}" VerticalAlignment="Center" Margin="5,0"/>
                 </Grid>
                 <Button Content="生成披风" Command="{Binding GenerateCommand}" FontWeight="Bold" Margin="0,10,0,0" Padding="5"/>
