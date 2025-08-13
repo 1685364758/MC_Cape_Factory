@@ -4,6 +4,7 @@ using SixLabors.ImageSharp.Processing;
 using System.IO;
 using System;
 using System.Collections.Generic;
+using MCCapeFactory.ViewModels;
 
 namespace MCCapeFactory.Services
 {
@@ -14,6 +15,8 @@ namespace MCCapeFactory.Services
         {
             public string ImagePath { get; set; }
             public string ColorHex { get; set; }
+            // 新增：把这个部件的编辑状态也传进来
+            public ImageEditState EditState { get; set; }
         }
 
         // 这次，我们用你提供的那个神圣的SVG布局
@@ -65,6 +68,17 @@ namespace MCCapeFactory.Services
                     if (!string.IsNullOrEmpty(input.ImagePath) && File.Exists(input.ImagePath))
                     {
                         using var partImage = Image.Load(input.ImagePath);
+
+                        // 关键改动：在处理图片前，先检查有没有编辑指令
+                        // 如果有，就先按照指令把图片在内存里改了
+                        if (input.EditState != null && input.EditState.IsEdited)
+                        {
+                            // 应用不透明度
+                            float opacity = input.EditState.OpacityPercent / 100f;
+                            partImage.Mutate(x => x.Opacity(opacity));
+                            
+                            // 未来如果添加了旋转、裁剪等功能，也在这里加代码
+                        }
 
                         // 缩放用户提供的图片到目标尺寸，用最近邻插值，保持像素感
                         partImage.Mutate(x => x.Resize(targetRect.Width, targetRect.Height, KnownResamplers.NearestNeighbor));

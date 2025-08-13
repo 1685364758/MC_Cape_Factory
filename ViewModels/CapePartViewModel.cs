@@ -7,31 +7,30 @@ namespace MCCapeFactory.ViewModels
         public string Name { get; }
 
         private bool _isUpdating;
-
-        // 新增：这才是用户选的原始图，编辑功能永远以它为准
-        public string OriginalImagePath { get; private set; }
         
-        // 新增：每个部件都有自己的编辑状态，这才是灵魂
+        // 每个部件都有自己的编辑状态，这才是灵魂
         public ImageEditState EditState { get; }
 
         // 这玩意儿告诉UI，现在是不是有图
         public bool IsImageSelected => !string.IsNullOrEmpty(ImagePath);
 
         private string _imagePath;
-        // 这路径可能是原始图，也可能是编辑后生成的临时图
+        // 这路径永远是用户选的原始图
         public string ImagePath
         {
             get => _imagePath;
             set
             {
+                // 当你给老子一个新图片路径的时候，我就当你选了个新图
+                // 之前对这个部件的所有编辑状态都得滚蛋，颜色也得滚蛋
                 if (SetProperty(ref _imagePath, value))
                 {
                     OnPropertyChanged(nameof(IsImageSelected));
-                    // 如果设置了图片路径，就把颜色干掉
                     if (!_isUpdating && !string.IsNullOrEmpty(value))
                     {
                         _isUpdating = true;
                         ColorHex = null; // 选了图，颜色就给老子滚蛋
+                        EditState.Reset(); // 选了新图，之前的编辑状态也给老子重置
                         _isUpdating = false;
                     }
                 }
@@ -51,24 +50,12 @@ namespace MCCapeFactory.ViewModels
                     {
                         _isUpdating = true;
                         ImagePath = null; // 填了色，图片路径就给老子滚蛋
-                        OriginalImagePath = null; // 顺便把原始路径也干掉
-                        OnPropertyChanged(nameof(OriginalImagePath));
-                        EditState.Reset(); // 选了颜色，之前对图片的编辑状态也得滚蛋
+                        // ImagePath的setter会把EditState重置，所以这里不用管了
                         _isUpdating = false;
                     }
                 }
             }
         }
-        
-        // 新增一个方法，专门给选文件的时候用，保证俩路径都设置对
-        public void SetNewImageFile(string path)
-        {
-            OriginalImagePath = path;
-            OnPropertyChanged(nameof(OriginalImagePath));
-            ImagePath = path; // 这会触发上面的set，自动清空颜色
-            EditState.Reset(); // 选了新图，之前的编辑状态给老子重置
-        }
-
 
         public CapePartViewModel(string name)
         {

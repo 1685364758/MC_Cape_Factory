@@ -76,8 +76,8 @@ namespace MCCapeFactory.ViewModels
                     var path = _dialogService.OpenFile("图片文件|*.png;*.jpg;*.bmp");
                     if (!string.IsNullOrEmpty(path))
                     {
-                        // 用新方法，保证原始路径被正确记录下来
-                        part.SetNewImageFile(path);
+                        // 直接设置图片路径，ViewModel内部会处理好重置编辑状态等逻辑
+                        part.ImagePath = path;
                     }
                 }
             });
@@ -85,28 +85,22 @@ namespace MCCapeFactory.ViewModels
             // 这就是新加的编辑命令的逻辑
             EditCommand = new RelayCommand(param =>
             {
-                // 现在我们用 OriginalImagePath 来创建编辑器，确保每次都从原图开始
-                if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.OriginalImagePath) && File.Exists(part.OriginalImagePath))
+                // 现在逻辑简单了，只要有图片路径就能编辑
+                if (param is CapePartViewModel part && !string.IsNullOrEmpty(part.ImagePath) && File.Exists(part.ImagePath))
                 {
-                    // 创建新窗口的ViewModel，用的是原始图片路径，这才是关键
-                    // 并且，把这个部件的编辑状态(part.EditState)也他妈一起传进去！
-                    var editViewModel = new EditViewModel(part.OriginalImagePath, part.EditState);
+                    // 把图片路径和它对应的“编辑状态”对象一起传给编辑器
+                    var editViewModel = new EditViewModel(part.ImagePath, part.EditState);
 
-                    // 创建新窗口，并把ViewModel喂给它
                     var editWindow = new EditWindow
                     {
-                        Title = $"编辑 - {part.Name}", // 窗口标题现在显示部件名，避免误解
-                        Owner = Application.Current.MainWindow, // 让新窗口属于主窗口，不会乱跑
-                        DataContext = editViewModel // 关键：把ViewModel传给View
+                        Title = $"编辑 - {part.Name}",
+                        Owner = Application.Current.MainWindow,
+                        DataContext = editViewModel
                     };
 
-                    // 用ShowDialog()，这下主窗口就动不了了，操
-                    // 如果用户点了“确定”(DialogResult == true)，就更新图片路径
-                    if (editWindow.ShowDialog() == true)
-                    {
-                        // 编辑完了，只更新用于显示的 ImagePath，别他妈动 OriginalImagePath
-                        part.ImagePath = editViewModel.EditedImagePath;
-                    }
+                    // 显示窗口。当用户点“确定”后，editViewModel会更新part.EditState。
+                    // 我们在这里什么都不用做，因为状态已经通过引用更新了。主窗口的缩略图也不会变。
+                    editWindow.ShowDialog();
                 }
             },
             // 这个命令能不能用，就看你有没有选中一个带图的部件
@@ -119,7 +113,9 @@ namespace MCCapeFactory.ViewModels
 
                 var CapePartInputs = CapeParts.ToDictionary(
                     p => p.Name, 
-                    p => new ImageProcessingService.CapePartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex }
+                    // 现在，我们把编辑状态(EditState)也一起打包，交给图片处理服务
+                    // 这样处理服务在生成最终图片时，才知道要不要加特效
+                    p => new ImageProcessingService.CapePartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex, EditState = p.EditState }
                 );
                 var CapeImage = _imageService.GenerateCape(CapePartInputs, Resolution);
 
@@ -141,8 +137,9 @@ namespace MCCapeFactory.ViewModels
             Application.Current?.Dispatcher.Invoke(() =>
             {
                 var CapePartInputs = CapeParts.ToDictionary(
-                    p => p.Name, 
-                    p => new ImageProcessingService.CapePartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex }
+                    p => p.Name,
+                    // 预览也一样，也要把编辑状态考虑进去，这样预览才是最终效果
+                    p => new ImageProcessingService.CapePartInput { ImagePath = p.ImagePath, ColorHex = p.ColorHex, EditState = p.EditState }
                 );
                 // 这次，预览图的分辨率是跟着滑块走的！
                 var preview = _imageService.GenerateCape(CapePartInputs, Resolution);

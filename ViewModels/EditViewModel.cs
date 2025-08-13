@@ -33,9 +33,6 @@ namespace MCCapeFactory.ViewModels
         private readonly ImageEditState _editState; // 从外面传进来的状态，这才是精髓
         private readonly Timer _debounceTimer; // 防手贱的延迟计时器，别他妈一动就卡
 
-        // 编辑后图片的最终路径，可能是原路径，也可能是新生成的临时文件路径
-        public string EditedImagePath { get; private set; }
-
         private BitmapImage _previewImage;
         public BitmapImage PreviewImage
         {
@@ -67,7 +64,6 @@ namespace MCCapeFactory.ViewModels
         {
             _originalImagePath = imagePath;
             _editState = editState;
-            EditedImagePath = imagePath; // 默认情况下，最终路径就是原始路径
 
             // 初始化计时器，让它在后台线程调用UpdatePreview
             _debounceTimer = new Timer(_ => UpdatePreview(), null, Timeout.Infinite, Timeout.Infinite);
@@ -143,38 +139,10 @@ namespace MCCapeFactory.ViewModels
 
         public void SaveChanges()
         {
-            // 第一步：把当前界面的值存回状态对象，下次打开就记住了
+            // 操作很简单：就把当前UI上的值，塞回我们一开始传进来的那个状态对象里
+            // 这样主窗口就知道这个部件被怎么编辑过了，但我们在这里不生成任何文件
             _editState.OpacityPercent = this.OpacityPercent;
-
-            // 第二步：检查到底改了没，没改就直接用原图，别浪费感情
-            if (!_editState.IsEdited) 
-            {
-                EditedImagePath = _originalImagePath;
-                return;
-            }
-            
-            if (string.IsNullOrEmpty(_originalImagePath) || !File.Exists(_originalImagePath)) return;
-
-            try
-            {
-                using var image = Image.Load(_originalImagePath);
-
-                float opacity = OpacityPercent / 100f;
-                image.Mutate(x => x.Opacity(opacity));
-            
-                // 保存到临时文件，这样就不会覆盖掉用户的原图，操，这才是专业的做法
-                var tempDir = Path.Combine(Path.GetTempPath(), "MCCapeFactory");
-                Directory.CreateDirectory(tempDir); // 确保临时文件夹存在
-                var tempPath = Path.Combine(tempDir, $"{Guid.NewGuid()}.png");
-            
-                image.SaveAsPng(tempPath);
-                EditedImagePath = tempPath; // 更新最终路径为这个新创建的临时文件
-            }
-            catch (Exception)
-            {
-                // 如果保存过程中出错了，就当无事发生，还是用原图
-                EditedImagePath = _originalImagePath;
-            }
+            // 以后有新功能，也在这里保存状态
         }
     }
 }
