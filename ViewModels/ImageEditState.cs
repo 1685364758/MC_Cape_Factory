@@ -30,6 +30,13 @@ namespace MCCapeFactory.ViewModels
             set => SetProperty(ref _keepAspectRatio, value);
         }
 
+        private bool _clampToImageBounds = true; // 默认就给你限制住，省得你乱搞
+        public bool ClampToImageBounds
+        {
+            get => _clampToImageBounds;
+            set => SetProperty(ref _clampToImageBounds, value);
+        }
+
         /// <summary>
         /// 存储裁剪框的相对坐标和大小 (0.0 to 1.0)。
         /// 比如 X=0.1, Y=0.1, Width=0.5, Height=0.5 
@@ -49,6 +56,7 @@ namespace MCCapeFactory.ViewModels
             OpacityPercent = 100;
             IsCroppingEnabled = false;
             KeepAspectRatio = false;
+            ClampToImageBounds = true; // 重置的时候也把它变回默认值
             RelativeCropRectangle = Rect.Empty;
         }
     }

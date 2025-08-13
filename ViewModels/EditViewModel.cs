@@ -60,6 +60,9 @@ namespace MCCapeFactory.ViewModels
 
         public bool KeepAspectRatio { get; set; }
 
+        // 新加一个属性，绑定到复选框，控制裁剪是不是要被限制在图片内部
+        public bool ClampToImageBounds { get; set; }
+
         private Rect _displayCropRectangle;
         public Rect DisplayCropRectangle
         {
@@ -118,10 +121,12 @@ namespace MCCapeFactory.ViewModels
             OpacityPercent = _editState.OpacityPercent;
             IsCroppingEnabled = _editState.IsCroppingEnabled;
             KeepAspectRatio = _editState.KeepAspectRatio;
+            ClampToImageBounds = _editState.ClampToImageBounds; // 从状态对象里加载
 
             OnPropertyChanged(nameof(OpacityPercent));
             OnPropertyChanged(nameof(IsCroppingEnabled));
             OnPropertyChanged(nameof(KeepAspectRatio));
+            OnPropertyChanged(nameof(ClampToImageBounds)); // 通知UI更新
             
             // The display rectangle will be calculated once the view size is known.
         }
@@ -228,15 +233,16 @@ namespace MCCapeFactory.ViewModels
         {
             if (_interactionState != CropInteractionState.None)
             {
-                // Clamp the final rect to be within the image bounds
+                // 核心修复：再也不用Intersect来粗暴地裁剪选框了。
+                // 交互结束了，当前的选框就是最终结果。
+                // 实时更新的方法已经处理了所有限制逻辑。
                 var finalRect = DisplayCropRectangle;
-                finalRect.Intersect(_imageRenderRect);
 
-                if (finalRect.Width < 1 || finalRect.Height < 1)
+                // 做个健全性检查，如果用户只是点了下没拖动，或者框太小，就清掉。
+                if (finalRect.Width < 2 || finalRect.Height < 2)
                 {
-                    finalRect = Rect.Empty;
+                    DisplayCropRectangle = Rect.Empty;
                 }
-                DisplayCropRectangle = finalRect;
             }
 
             _interactionState = CropInteractionState.None;
@@ -245,21 +251,53 @@ namespace MCCapeFactory.ViewModels
 
         private void UpdateDrawing(Point p)
         {
-            // Bug Fix: Anchor the drawing rect at the start point.
-            double width = Math.Abs(p.X - _dragStartPoint.X);
-            double height = Math.Abs(p.Y - _dragStartPoint.Y);
+            var anchor = _dragStartPoint;
+            var currentPoint = p;
+            
+            // 如果不保持比例，但需要限制边界，我们就直接把鼠标坐标限制在图里。
+            if (ClampToImageBounds && !KeepAspectRatio && !_imageRenderRect.IsEmpty)
+            {
+                currentPoint.X = Math.Max(_imageRenderRect.Left, Math.Min(_imageRenderRect.Right, currentPoint.X));
+                currentPoint.Y = Math.Max(_imageRenderRect.Top, Math.Min(_imageRenderRect.Bottom, currentPoint.Y));
+            }
+
+            var width = Math.Abs(currentPoint.X - anchor.X);
+            var height = Math.Abs(currentPoint.Y - anchor.Y);
 
             if (KeepAspectRatio)
             {
                 const double aspectRatio = 5.0 / 8.0;
+
+                // 先根据用户手势调整一个维度以匹配长宽比
                 if (width / aspectRatio > height)
                     height = width / aspectRatio;
                 else
                     width = height * aspectRatio;
+
+                // 如果需要限制，就检查调整后的矩形是否超界，如果超了就等比例缩放回来。
+                if (ClampToImageBounds && !_imageRenderRect.IsEmpty)
+                {
+                    double maxWidth = (p.X >= anchor.X) ? _imageRenderRect.Right - anchor.X : anchor.X - _imageRenderRect.Left;
+                    double maxHeight = (p.Y >= anchor.Y) ? _imageRenderRect.Bottom - anchor.Y : anchor.Y - _imageRenderRect.Top;
+
+                    // 确保不为负
+                    maxWidth = Math.Max(0, maxWidth);
+                    maxHeight = Math.Max(0, maxHeight);
+
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+                }
             }
             
-            double x = p.X >= _dragStartPoint.X ? _dragStartPoint.X : _dragStartPoint.X - width;
-            double y = p.Y >= _dragStartPoint.Y ? _dragStartPoint.Y : _dragStartPoint.Y - height;
+            // 根据原始鼠标方向和最终计算出的宽高来定左上角
+            var x = p.X >= anchor.X ? anchor.X : anchor.X - width;
+            var y = p.Y >= anchor.Y ? anchor.Y : anchor.Y - height;
 
             DisplayCropRectangle = new Rect(x, y, width, height);
         }
@@ -269,44 +307,120 @@ namespace MCCapeFactory.ViewModels
             var delta = p - _dragStartPoint;
             var newRect = _cropRectAtDragStart;
             newRect.Offset(delta);
+
+            // 如果勾选了限制，就用一种不会让矩形变形的方式把它拉回边界内
+            if (ClampToImageBounds && !_imageRenderRect.IsEmpty)
+            {
+                double offsetX = 0;
+                if (newRect.Left < _imageRenderRect.Left)
+                    offsetX = _imageRenderRect.Left - newRect.Left;
+                else if (newRect.Right > _imageRenderRect.Right)
+                    offsetX = _imageRenderRect.Right - newRect.Right;
+                
+                double offsetY = 0;
+                if (newRect.Top < _imageRenderRect.Top)
+                    offsetY = _imageRenderRect.Top - newRect.Top;
+                else if (newRect.Bottom > _imageRenderRect.Bottom)
+                    offsetY = _imageRenderRect.Bottom - newRect.Bottom;
+
+                newRect.Offset(offsetX, offsetY);
+            }
+
             DisplayCropRectangle = newRect;
         }
 
         private void UpdateResizing(Point p)
         {
-            var newRect = _cropRectAtDragStart;
+            var anchor = GetResizeAnchor(_cropRectAtDragStart, _activeResizeHandle);
+            var currentPoint = p;
 
-            // Get the anchor point (opposite the handle) for constrained resize
-            Point anchor = GetResizeAnchor(newRect, _activeResizeHandle);
-            
-            // Calculate new width/height based on mouse movement from anchor
-            double width = Math.Abs(p.X - anchor.X);
-            double height = Math.Abs(p.Y - anchor.Y);
+            // 如果不保持比例，但需要限制边界，我们就直接把鼠标坐标限制在图里。
+            if (ClampToImageBounds && !KeepAspectRatio && !_imageRenderRect.IsEmpty)
+            {
+                currentPoint.X = Math.Max(_imageRenderRect.Left, Math.Min(_imageRenderRect.Right, currentPoint.X));
+                currentPoint.Y = Math.Max(_imageRenderRect.Top, Math.Min(_imageRenderRect.Bottom, currentPoint.Y));
+            }
+
+            var width = Math.Abs(currentPoint.X - anchor.X);
+            var height = Math.Abs(currentPoint.Y - anchor.Y);
+
+            // 关键修复：正确识别边角和侧边句柄
+            bool isHorizontal = _activeResizeHandle.ToString().Contains("Left") || _activeResizeHandle.ToString().Contains("Right");
+            bool isVertical = _activeResizeHandle.ToString().Contains("Top") || _activeResizeHandle.ToString().Contains("Bottom");
 
             if (KeepAspectRatio)
             {
                 const double aspectRatio = 5.0 / 8.0;
-                // Determine dominant axis based on handle type
-                bool isHorizontal = _activeResizeHandle.ToString().Contains("Left") || _activeResizeHandle.ToString().Contains("Right");
-                bool isVertical = _activeResizeHandle.ToString().Contains("Top") || _activeResizeHandle.ToString().Contains("Bottom");
 
-                if (isHorizontal && !isVertical) // Side handles
+                // 根据句柄类型确定主导轴
+                if (isHorizontal && !isVertical) // 左右句柄
+                {
                     height = width / aspectRatio;
-                else if (isVertical && !isHorizontal) // Top/Bottom handles
+                }
+                else if (isVertical && !isHorizontal) // 上下句柄
+                {
                     width = height * aspectRatio;
-                else // Corner handles
+                }
+                else // 角句柄
                 {
                     if (width / aspectRatio > height)
+                    {
                         height = width / aspectRatio;
+                    }
                     else
+                    {
                         width = height * aspectRatio;
+                    }
+                }
+            }
+            else
+            {
+                // 关键修复：当不保持比例时，拖动侧边句柄不应改变另一边的尺寸
+                if (isHorizontal && !isVertical) // 左右句柄
+                {
+                    height = _cropRectAtDragStart.Height;
+                }
+                else if (isVertical && !isHorizontal) // 上下句柄
+                {
+                    width = _cropRectAtDragStart.Width;
+                }
+            }
+            
+            // 如果需要限制，就检查调整后的矩形是否超界，如果超了就等比例缩放回来。
+            // (注意：这个限制逻辑本身可能对侧边句柄不够完美，但我们优先修复崩溃问题)
+            if (ClampToImageBounds && !_imageRenderRect.IsEmpty)
+            {
+                double maxWidth = (p.X >= anchor.X) ? _imageRenderRect.Right - anchor.X : anchor.X - _imageRenderRect.Left;
+                double maxHeight = (p.Y >= anchor.Y) ? _imageRenderRect.Bottom - anchor.Y : anchor.Y - _imageRenderRect.Top;
+                
+                // 确保不为负
+                maxWidth = Math.Max(0, maxWidth);
+                maxHeight = Math.Max(0, maxHeight);
+
+                if (width > maxWidth) {
+                    if (KeepAspectRatio) height *= maxWidth / width;
+                    width = maxWidth;
+                }
+                if (height > maxHeight) {
+                    if (KeepAspectRatio) width *= maxHeight / height;
+                    height = maxHeight;
                 }
             }
 
-            // Calculate new top-left from anchor and new size
-            double x = p.X >= anchor.X ? anchor.X : anchor.X - width;
-            double y = p.Y >= anchor.Y ? anchor.Y : anchor.Y - height;
-
+            // 根据原始鼠标方向和最终计算出的宽高来定左上角
+            var x = p.X >= anchor.X ? anchor.X : anchor.X - width;
+            var y = p.Y >= anchor.Y ? anchor.Y : anchor.Y - height;
+            
+            // 关键修复：当拖动侧边句柄时，矩形应在另一轴上保持居中
+            if (isHorizontal && !isVertical) // 左右句柄
+            {
+                y = anchor.Y - height / 2;
+            }
+            else if (isVertical && !isHorizontal) // 上下句柄
+            {
+                x = anchor.X - width / 2;
+            }
+            
             DisplayCropRectangle = new Rect(x, y, width, height);
         }
 
@@ -337,10 +451,11 @@ namespace MCCapeFactory.ViewModels
             if (new Rect(r.Left - halfHandle, r.Bottom - halfHandle, HandleSize, HandleSize).Contains(p)) return ResizeHandle.BottomLeft;
             if (new Rect(r.Right - halfHandle, r.Bottom - halfHandle, HandleSize, HandleSize).Contains(p)) return ResizeHandle.BottomRight;
             
-            if (Math.Abs(p.Y - r.Top) < halfHandle && p.X > r.Left && p.X < r.Right) return ResizeHandle.Top;
-            if (Math.Abs(p.Y - r.Bottom) < halfHandle && p.X > r.Left && p.X < r.Right) return ResizeHandle.Bottom;
-            if (Math.Abs(p.X - r.Left) < halfHandle && p.Y > r.Top && p.Y < r.Bottom) return ResizeHandle.Left;
-            if (Math.Abs(p.X - r.Right) < halfHandle && p.Y > r.Top && p.Y < r.Bottom) return ResizeHandle.Right;
+            // 为了让边框更容易被选中，把检测区域从一条线变成一个矩形条
+            if (new Rect(r.Left + halfHandle, r.Top - halfHandle, r.Width - HandleSize, HandleSize).Contains(p)) return ResizeHandle.Top;
+            if (new Rect(r.Left + halfHandle, r.Bottom - halfHandle, r.Width - HandleSize, HandleSize).Contains(p)) return ResizeHandle.Bottom;
+            if (new Rect(r.Left - halfHandle, r.Top + halfHandle, HandleSize, r.Height - HandleSize).Contains(p)) return ResizeHandle.Left;
+            if (new Rect(r.Right - halfHandle, r.Top + halfHandle, HandleSize, r.Height - HandleSize).Contains(p)) return ResizeHandle.Right;
             
             return ResizeHandle.None;
         }
@@ -377,11 +492,19 @@ namespace MCCapeFactory.ViewModels
 
             // Find intersection to get the part of the crop rect that is actually over the image
             var intersectRect = Rect.Intersect(DisplayCropRectangle, _imageRenderRect);
-
-            int actualWidth = (int)Math.Round(intersectRect.Width / scaleX);
-            int actualHeight = (int)Math.Round(intersectRect.Height / scaleY);
-
-            CropDimensionsText = $"{actualWidth} x {actualHeight} 像素";
+            
+            // 如果完全没交集，那尺寸就是0
+            if (intersectRect.IsEmpty)
+            {
+                CropDimensionsText = "0 x 0 像素";
+            }
+            else
+            {
+                int actualWidth = (int)Math.Round(intersectRect.Width / scaleX);
+                int actualHeight = (int)Math.Round(intersectRect.Height / scaleY);
+                CropDimensionsText = $"{actualWidth} x {actualHeight} 像素";
+            }
+            
             OnPropertyChanged(nameof(CropDimensionsText));
         }
 
@@ -402,24 +525,18 @@ namespace MCCapeFactory.ViewModels
             _editState.OpacityPercent = this.OpacityPercent;
             _editState.IsCroppingEnabled = this.IsCroppingEnabled;
             _editState.KeepAspectRatio = this.KeepAspectRatio;
+            _editState.ClampToImageBounds = this.ClampToImageBounds; // 保存回状态对象
             
             if (IsCroppingEnabled && !DisplayCropRectangle.IsEmpty && _imageRenderRect.Width > 0 && _imageRenderRect.Height > 0)
             {
-                var intersectRect = Rect.Intersect(DisplayCropRectangle, _imageRenderRect);
-                if (intersectRect.IsEmpty)
-                {
-                     _editState.RelativeCropRectangle = Rect.Empty;
-                }
-                else
-                {
-                    // Convert the absolute screen crop rect to be relative to the image render rect
-                    _editState.RelativeCropRectangle = new Rect(
-                        (intersectRect.X - _imageRenderRect.X) / _imageRenderRect.Width,
-                        (intersectRect.Y - _imageRenderRect.Y) / _imageRenderRect.Height,
-                        intersectRect.Width / _imageRenderRect.Width,
-                        intersectRect.Height / _imageRenderRect.Height
-                    );
-                }
+                // 把绝对像素坐标的选框，转换成相对于图片渲染区域的相对坐标。
+                // 这样存，选框就可以在图片外面。
+                _editState.RelativeCropRectangle = new Rect(
+                    (DisplayCropRectangle.X - _imageRenderRect.X) / _imageRenderRect.Width,
+                    (DisplayCropRectangle.Y - _imageRenderRect.Y) / _imageRenderRect.Height,
+                    DisplayCropRectangle.Width / _imageRenderRect.Width,
+                    DisplayCropRectangle.Height / _imageRenderRect.Height
+                );
             }
             else
             {

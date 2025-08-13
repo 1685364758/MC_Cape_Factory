@@ -85,7 +85,9 @@
                 <GroupBox Header="裁剪" Padding="5" Margin="0,10,0,0">
                     <StackPanel>
                         <CheckBox Content="启用裁剪" IsChecked="{Binding IsCroppingEnabled}" Margin="0,0,0,5"/>
-                        <CheckBox Content="保持比例 (5:8)" IsChecked="{Binding KeepAspectRatio}" IsEnabled="{Binding IsCroppingEnabled}"/>
+                        <CheckBox Content="保持比例 (5:8)" IsChecked="{Binding KeepAspectRatio}" IsEnabled="{Binding IsCroppingEnabled}" Margin="0,0,0,5"/>
+                        <!-- 这就是新加的，让你选要不要把裁剪框锁在图里 -->
+                        <CheckBox Content="限制在图片内" IsChecked="{Binding ClampToImageBounds}" IsEnabled="{Binding IsCroppingEnabled}"/>
                     </StackPanel>
                 </GroupBox>
             
