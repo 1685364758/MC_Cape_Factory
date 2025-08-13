@@ -1,3 +1,5 @@
 bin/
 obj/
 .vscode/
+gemini.ps1
+GEMINI.md
