@@ -99,8 +99,13 @@ namespace MCCapeFactory.ViewModels
                     };
 
                     // 显示窗口。当用户点“确定”后，editViewModel会更新part.EditState。
-                    // 我们在这里什么都不用做，因为状态已经通过引用更新了。主窗口的缩略图也不会变。
-                    editWindow.ShowDialog();
+                    // 关键修复：检查对话框是不是点了“确定”关的
+                    if (editWindow.ShowDialog() == true)
+                    {
+                        // 用户在编辑窗口点了“确定”，说明状态可能已经变了
+                        // 妈的，得手动触发一次预览刷新
+                        _debounceTimer.Change(0, Timeout.Infinite);
+                    }
                 }
             },
             // 这个命令能不能用，就看你有没有选中一个带图的部件

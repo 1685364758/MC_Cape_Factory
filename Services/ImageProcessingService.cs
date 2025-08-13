@@ -70,14 +70,33 @@ namespace MCCapeFactory.Services
                         using var partImage = Image.Load(input.ImagePath);
 
                         // 关键改动：在处理图片前，先检查有没有编辑指令
-                        // 如果有，就先按照指令把图片在内存里改了
                         if (input.EditState != null && input.EditState.IsEdited)
                         {
-                            // 应用不透明度
+                            // 1. 应用裁剪 (如果启用了)
+                            if (input.EditState.IsCroppingEnabled && !input.EditState.RelativeCropRectangle.IsEmpty)
+                            {
+                                var relRect = input.EditState.RelativeCropRectangle;
+                                // 把相对坐标转换成绝对像素坐标
+                                var cropRect = new Rectangle(
+                                    (int)(relRect.X * partImage.Width),
+                                    (int)(relRect.Y * partImage.Height),
+                                    (int)(relRect.Width * partImage.Width),
+                                    (int)(relRect.Height * partImage.Height)
+                                );
+                                // 保证裁剪框不他妈的超出原图范围
+                                cropRect.Intersect(partImage.Bounds());
+                                
+                                if (cropRect.Width > 0 && cropRect.Height > 0)
+                                {
+                                    partImage.Mutate(x => x.Crop(cropRect));
+                                }
+                            }
+
+                            // 2. 应用不透明度
                             float opacity = input.EditState.OpacityPercent / 100f;
                             partImage.Mutate(x => x.Opacity(opacity));
                             
-                            // 未来如果添加了旋转、裁剪等功能，也在这里加代码
+                            // 未来如果添加了旋转等功能，也在这里加代码
                         }
 
                         // 缩放用户提供的图片到目标尺寸，用最近邻插值，保持像素感

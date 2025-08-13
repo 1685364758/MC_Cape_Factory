@@ -4,12 +4,21 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:MCCapeFactory.ViewModels"
+        xmlns:conv="clr-namespace:MCCapeFactory.Converters"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:EditViewModel, IsDesignTimeCreatable=False}"
         Title="编辑图片" Height="600" Width="800"
         MinWidth="400" MinHeight="300"
         WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False">
+        ShowInTaskbar="False"
+        Loaded="Window_Loaded">
+    
+    <Window.Resources>
+        <!-- 操，这个转换器就是把100变成1.0，0变成0.0，给Opacity属性用的 -->
+        <conv:PercentageToOpacityConverter x:Key="PercentageToOpacityConverter"/>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </Window.Resources>
+
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -22,43 +31,67 @@
         </Grid.RowDefinitions>
 
         <!-- 1. 图片预览区 -->
-        <Border Grid.Row="0" Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Background="#FFE0E0E0" ClipToBounds="True">
-            <Image Source="{Binding PreviewImage}" 
-                   RenderOptions.BitmapScalingMode="NearestNeighbor" 
-                   Stretch="Uniform"/>
-        </Border>
+        <Grid Grid.Row="0" Grid.Column="0">
+            <Border BorderBrush="Gray" BorderThickness="1" Background="#FFE0E0E0">
+                <!-- 这个Grid就是我们操作的核心区域 -->
+                <Grid x:Name="PreviewContainer" ClipToBounds="True" SizeChanged="PreviewContainer_SizeChanged"
+                      MouseLeftButtonDown="PreviewContainer_MouseLeftButtonDown"
+                      MouseMove="PreviewContainer_MouseMove"
+                      MouseLeftButtonUp="PreviewContainer_MouseLeftButtonUp">
 
+                    <!-- 背景图片，他的不透明度直接绑定滑块的值 -->
+                    <Image Source="{Binding PreviewImage}" 
+                           RenderOptions.BitmapScalingMode="NearestNeighbor" 
+                           Stretch="Uniform"
+                           Opacity="{Binding OpacityPercent, Converter={StaticResource PercentageToOpacityConverter}}"/>
+
+                    <!-- 这个Canvas专门用来画裁剪框 -->
+                    <Canvas>
+                        <Rectangle x:Name="CropRectangle"
+                                   Stroke="White" StrokeThickness="1" StrokeDashArray="4 2"
+                                   Fill="#803399FF"
+                                   Visibility="{Binding IsCroppingEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    </Canvas>
+                </Grid>
+            </Border>
+            <!-- 裁剪尺寸显示 -->
+            <TextBlock Text="{Binding CropDimensionsText}"
+                       HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                       Margin="10" Padding="5,2"
+                       Background="#A0000000" Foreground="White"
+                       Visibility="{Binding IsCroppingEnabled, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+        </Grid>
+        
         <GridSplitter Grid.Row="0" Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent"/>
 
         <!-- 2. 右侧控制区 -->
         <ScrollViewer Grid.Row="0" Grid.Column="2" VerticalScrollBarVisibility="Auto" Margin="5,0,0,0">
              <StackPanel>
                 <GroupBox Header="不透明度" Padding="5">
-                    <!-- 用Grid布局，让滑块和文本框并排，更紧凑 -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        
-                        <Slider Grid.Column="0" Minimum="0" Maximum="100" 
-                                Value="{Binding OpacityPercent}" 
-                                IsSnapToTickEnabled="True" TickFrequency="1"
-                                VerticalAlignment="Center"/>
-                        
-                        <!-- 把文本框和百分号放在一起 -->
+                        <Slider Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding OpacityPercent}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                            <TextBox Text="{Binding OpacityPercent, UpdateSourceTrigger=PropertyChanged, Delay=200}" 
-                                     Width="45" TextAlignment="Center"/>
+                            <TextBox Text="{Binding OpacityPercent, UpdateSourceTrigger=PropertyChanged, Delay=200}" Width="45" TextAlignment="Center"/>
                             <TextBlock Text="%" VerticalAlignment="Center" Margin="2,0,0,0"/>
                         </StackPanel>
                     </Grid>
+                </GroupBox>
+                 
+                <!-- 新增：裁剪功能 -->
+                <GroupBox Header="裁剪" Padding="5" Margin="0,10,0,0">
+                    <StackPanel>
+                        <CheckBox Content="启用裁剪" IsChecked="{Binding IsCroppingEnabled}" Margin="0,0,0,5"/>
+                        <CheckBox Content="保持比例 (5:8)" IsChecked="{Binding KeepAspectRatio}" IsEnabled="{Binding IsCroppingEnabled}"/>
+                    </StackPanel>
                 </GroupBox>
             
                 <Button Content="还原" Command="{Binding ResetCommand}" Margin="0,15,0,0" Padding="5" ToolTip="将所有编辑项重置为初始状态"/>
             </StackPanel>
         </ScrollViewer>
-       
 
         <!-- 3. 底部按钮区 -->
         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
