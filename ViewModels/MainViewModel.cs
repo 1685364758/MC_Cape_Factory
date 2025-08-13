@@ -89,7 +89,7 @@ namespace MCCapeFactory.ViewModels
                     // 创建新窗口，准备搞事
                     var editWindow = new EditWindow
                     {
-                        Title = $"编辑 - {Path.GetFileName(part.ImagePath)}", // 窗口标题显示文件名，够不够贴心？
+                        Title = $"编辑 - {part.Name}", // 窗口标题现在显示部件名，避免误解
                         Owner = Application.Current.MainWindow // 让新窗口属于主窗口，不会乱跑
                     };
                     // 暂时还没东西，就先这么着吧
