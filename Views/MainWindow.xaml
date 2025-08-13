@@ -6,7 +6,7 @@
         xmlns:vm="clr-namespace:MCCapeFactory.ViewModels"
         xmlns:conv="clr-namespace:MCCapeFactory.Converters"
         mc:Ignorable="d"
-        Title="MC披风工厂" Height="700" Width="1000" MinHeight="450" MinWidth="700">
+        Title="MC披风工厂 - 披风生成器" Height="700" Width="1000" MinHeight="450" MinWidth="700">
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
